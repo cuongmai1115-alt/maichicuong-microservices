@@ -2,10 +2,16 @@ package com.example.orderservice.service;
 
 import com.example.orderservice.client.ProductClient;
 import com.example.orderservice.dto.ProductResponse;
+import com.example.orderservice.dto.OrderItemRequest;
+import com.example.orderservice.dto.OrderRequest;
+import com.example.orderservice.dto.OrderResponse;
 import com.example.orderservice.entity.Order;
+import com.example.orderservice.entity.OrderItem;
+import com.example.orderservice.repository.OrderItemRepository;
 import com.example.orderservice.repository.OrderRepository;
 
-import java.time.LocalDateTime;
+import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -18,10 +24,13 @@ import org.springframework.web.server.ResponseStatusException;
 public class OrderService {
 
     private final OrderRepository repository;
+    private final OrderItemRepository orderItemRepository;
     private final ProductClient productClient;
 
-    public OrderService(OrderRepository repository, ProductClient productClient) {
+    public OrderService(OrderRepository repository, OrderItemRepository orderItemRepository,
+                        ProductClient productClient) {
         this.repository = repository;
+        this.orderItemRepository = orderItemRepository;
         this.productClient = productClient;
     }
 
@@ -39,10 +48,35 @@ public class OrderService {
     }
 
     @Transactional
-    public Order create(Order entity) {
-        entity.setId(null);
-        entity.setCreatedAt(LocalDateTime.now());
-        return save(entity);
+    public OrderResponse createOrder(OrderRequest request) {
+        List<OrderItem> orderItems = new ArrayList<>();
+        BigDecimal totalAmount = BigDecimal.ZERO;
+
+        for (OrderItemRequest itemRequest : request.items()) {
+            ProductResponse product = productClient.getById(itemRequest.productId());
+            BigDecimal unitPrice = product.price();
+            BigDecimal itemAmount = unitPrice.multiply(BigDecimal.valueOf(itemRequest.quantity()));
+            totalAmount = totalAmount.add(itemAmount);
+
+            OrderItem orderItem = new OrderItem();
+            orderItem.setProductId(product.id());
+            orderItem.setProductName(product.name());
+            orderItem.setQuantity(itemRequest.quantity());
+            orderItem.setUnitPrice(unitPrice);
+            orderItems.add(orderItem);
+        }
+
+        Order order = new Order();
+        order.setCustomerName(request.customerName());
+        order.setCustomerPhone(request.customerPhone());
+        order.setShippingAddress(request.shippingAddress());
+        order.setTotalAmount(totalAmount);
+        Order savedOrder = repository.saveAndFlush(order);
+
+        orderItems.forEach(orderItem -> orderItem.setOrder(savedOrder));
+        orderItemRepository.saveAll(orderItems);
+
+        return new OrderResponse(savedOrder.getId(), totalAmount);
     }
 
     @Transactional
