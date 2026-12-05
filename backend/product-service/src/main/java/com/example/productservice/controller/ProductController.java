@@ -1,6 +1,7 @@
 package com.example.productservice.controller;
 
 import com.example.productservice.entity.Product;
+import com.example.productservice.dto.ProductResponse;
 import com.example.productservice.service.ProductService;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -26,12 +27,12 @@ public class ProductController {
     }
 
     @GetMapping
-    public List<Product> getAll() {
+    public List<ProductResponse> getAll() {
         return service.getAll();
     }
 
     @GetMapping("/{id}")
-    public Product getById(@PathVariable Long id) {
+    public ProductResponse getById(@PathVariable Long id) {
         return service.getById(id);
     }
 

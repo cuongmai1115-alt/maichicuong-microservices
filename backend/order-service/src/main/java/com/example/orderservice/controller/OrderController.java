@@ -1,5 +1,6 @@
 package com.example.orderservice.controller;
 
+import com.example.orderservice.dto.ProductResponse;
 import com.example.orderservice.entity.Order;
 import com.example.orderservice.service.OrderService;
 import jakarta.validation.Valid;
@@ -33,6 +34,11 @@ public class OrderController {
     @GetMapping("/{id}")
     public Order getById(@PathVariable Long id) {
         return service.getById(id);
+    }
+
+    @GetMapping("/product/{id}")
+    public ProductResponse getProduct(@PathVariable Long id) {
+        return service.getProduct(id);
     }
 
     @PostMapping

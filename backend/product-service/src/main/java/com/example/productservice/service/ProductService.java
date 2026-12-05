@@ -1,6 +1,8 @@
 package com.example.productservice.service;
 
 import com.example.productservice.entity.Product;
+import com.example.productservice.dto.ProductResponse;
+import com.example.productservice.exception.ResourceNotFoundException;
 import com.example.productservice.repository.ProductRepository;
 import com.example.productservice.entity.Category;
 import com.example.productservice.repository.CategoryRepository;
@@ -26,13 +28,28 @@ public class ProductService {
         this.brandRepository = brandRepository;
     }
 
-    public List<Product> getAll() {
-        return repository.findAll();
+    private ProductResponse toResponse(Product product) {
+        return new ProductResponse(
+                product.getId(),
+                product.getName(),
+                product.getPrice()
+        );
     }
 
-    public Product getById(Long id) {
+    public List<ProductResponse> getAll() {
+        return repository.findAll()
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    public ProductResponse getById(Long id) {
+        return toResponse(findProductEntity(id));
+    }
+
+    private Product findProductEntity(Long id) {
         return repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm: " + id));
     }
 
     @Transactional
@@ -45,7 +62,7 @@ public class ProductService {
 
     @Transactional
     public Product update(Long id, Product entity) {
-        Product existing = getById(id);
+        Product existing = findProductEntity(id);
         existing.setSku(entity.getSku());
         existing.setName(entity.getName());
         existing.setDescription(entity.getDescription());
@@ -58,7 +75,7 @@ public class ProductService {
 
     @Transactional
     public void delete(Long id) {
-        Product entity = getById(id);
+        Product entity = findProductEntity(id);
         try {
             repository.delete(entity);
             repository.flush();

@@ -1,5 +1,7 @@
 package com.example.orderservice.service;
 
+import com.example.orderservice.client.ProductClient;
+import com.example.orderservice.dto.ProductResponse;
 import com.example.orderservice.entity.Order;
 import com.example.orderservice.repository.OrderRepository;
 
@@ -16,10 +18,11 @@ import org.springframework.web.server.ResponseStatusException;
 public class OrderService {
 
     private final OrderRepository repository;
+    private final ProductClient productClient;
 
-    public OrderService(OrderRepository repository) {
+    public OrderService(OrderRepository repository, ProductClient productClient) {
         this.repository = repository;
-
+        this.productClient = productClient;
     }
 
     public List<Order> getAll() {
@@ -29,6 +32,10 @@ public class OrderService {
     public Order getById(Long id) {
         return repository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found: " + id));
+    }
+
+    public ProductResponse getProduct(Long productId) {
+        return productClient.getById(productId);
     }
 
     @Transactional
