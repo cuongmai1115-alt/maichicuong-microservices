@@ -1,7 +1,8 @@
 package com.example.productservice.controller;
 
-import com.example.productservice.entity.Category;
 import com.example.productservice.service.CategoryService;
+import com.example.productservice.dto.CategoryRequest;
+import com.example.productservice.dto.CategoryResponse;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
@@ -26,24 +27,24 @@ public class CategoryController {
     }
 
     @GetMapping
-    public List<Category> getAll() {
+    public List<CategoryResponse> getAll() {
         return service.getAll();
     }
 
     @GetMapping("/{id}")
-    public Category getById(@PathVariable Long id) {
+    public CategoryResponse getById(@PathVariable Long id) {
         return service.getById(id);
     }
 
     @PostMapping
-    public ResponseEntity<Category> create(@Valid @RequestBody Category entity) {
-        Category created = service.create(entity);
-        return ResponseEntity.created(URI.create("/api/categories/" + created.getId())).body(created);
+    public ResponseEntity<CategoryResponse> create(@Valid @RequestBody CategoryRequest request) {
+        CategoryResponse created = service.create(request);
+        return ResponseEntity.created(URI.create("/api/categories/" + created.id())).body(created);
     }
 
     @PutMapping("/{id}")
-    public Category update(@PathVariable Long id, @Valid @RequestBody Category entity) {
-        return service.update(id, entity);
+    public CategoryResponse update(@PathVariable Long id, @Valid @RequestBody CategoryRequest request) {
+        return service.update(id, request);
     }
 
     @DeleteMapping("/{id}")

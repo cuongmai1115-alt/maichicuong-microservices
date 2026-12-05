@@ -12,7 +12,7 @@ export default function DashboardPage() {
     <section className="admin-content">
       <span className="eyebrow">ADMIN</span>
       <h1>Tổng quan</h1>
-      <p className="muted">Khung điều hướng quản trị cho dự án Microservices.</p>
+      <p className="muted">Quản lý dữ liệu sản phẩm và theo dõi đơn hàng phát sinh từ cửa hàng.</p>
       <div className="admin-cards">
         {sections.map(([title, path, key]) => (
           <Link className="admin-card" to={path} key={key}>

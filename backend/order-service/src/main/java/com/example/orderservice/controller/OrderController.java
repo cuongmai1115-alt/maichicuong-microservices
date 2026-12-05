@@ -1,9 +1,10 @@
 package com.example.orderservice.controller;
 
 import com.example.orderservice.dto.ProductResponse;
+import com.example.orderservice.dto.OrderCrudRequest;
+import com.example.orderservice.dto.OrderCrudResponse;
 import com.example.orderservice.dto.OrderRequest;
 import com.example.orderservice.dto.OrderResponse;
-import com.example.orderservice.entity.Order;
 import com.example.orderservice.service.OrderService;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -29,12 +30,12 @@ public class OrderController {
     }
 
     @GetMapping
-    public List<Order> getAll() {
+    public List<OrderCrudResponse> getAll() {
         return service.getAll();
     }
 
     @GetMapping("/{id}")
-    public Order getById(@PathVariable Long id) {
+    public OrderCrudResponse getById(@PathVariable Long id) {
         return service.getById(id);
     }
 
@@ -51,8 +52,8 @@ public class OrderController {
     }
 
     @PutMapping("/{id}")
-    public Order update(@PathVariable Long id, @Valid @RequestBody Order entity) {
-        return service.update(id, entity);
+    public OrderCrudResponse update(@PathVariable Long id, @Valid @RequestBody OrderCrudRequest request) {
+        return service.update(id, request);
     }
 
     @DeleteMapping("/{id}")

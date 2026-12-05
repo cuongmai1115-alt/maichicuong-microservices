@@ -1,6 +1,8 @@
 package com.example.productservice.service;
 
 import com.example.productservice.entity.Category;
+import com.example.productservice.dto.CategoryRequest;
+import com.example.productservice.dto.CategoryResponse;
 import com.example.productservice.repository.CategoryRepository;
 
 import java.util.List;
@@ -21,32 +23,33 @@ public class CategoryService {
 
     }
 
-    public List<Category> getAll() {
-        return repository.findAll();
+    public List<CategoryResponse> getAll() {
+        return repository.findAll().stream().map(this::toResponse).toList();
     }
 
-    public Category getById(Long id) {
-        return repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found: " + id));
-    }
-
-    @Transactional
-    public Category create(Category entity) {
-        entity.setId(null);
-        return save(entity);
+    public CategoryResponse getById(Long id) {
+        return toResponse(findEntity(id));
     }
 
     @Transactional
-    public Category update(Long id, Category entity) {
-        Category existing = getById(id);
-        existing.setName(entity.getName());
-        existing.setDescription(entity.getDescription());
-        return save(existing);
+    public CategoryResponse create(CategoryRequest request) {
+        Category category = new Category();
+        category.setName(request.name());
+        category.setDescription(request.description());
+        return toResponse(save(category));
+    }
+
+    @Transactional
+    public CategoryResponse update(Long id, CategoryRequest request) {
+        Category existing = findEntity(id);
+        existing.setName(request.name());
+        existing.setDescription(request.description());
+        return toResponse(save(existing));
     }
 
     @Transactional
     public void delete(Long id) {
-        Category entity = getById(id);
+        Category entity = findEntity(id);
         try {
             repository.delete(entity);
             repository.flush();
@@ -63,5 +66,14 @@ public class CategoryService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "A unique value or relationship conflicts with existing data.", exception);
         }
+    }
+
+    private CategoryResponse toResponse(Category category) {
+        return new CategoryResponse(category.getId(), category.getName(), category.getDescription());
+    }
+
+    private Category findEntity(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found: " + id));
     }
 }

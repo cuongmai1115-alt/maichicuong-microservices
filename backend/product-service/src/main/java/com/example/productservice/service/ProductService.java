@@ -1,6 +1,10 @@
 package com.example.productservice.service;
 
 import com.example.productservice.entity.Product;
+import com.example.productservice.dto.BrandResponse;
+import com.example.productservice.dto.CategoryResponse;
+import com.example.productservice.dto.ProductReferenceRequest;
+import com.example.productservice.dto.ProductRequest;
 import com.example.productservice.dto.ProductResponse;
 import com.example.productservice.exception.ResourceNotFoundException;
 import com.example.productservice.repository.ProductRepository;
@@ -31,8 +35,15 @@ public class ProductService {
     private ProductResponse toResponse(Product product) {
         return new ProductResponse(
                 product.getId(),
+                product.getSku(),
                 product.getName(),
-                product.getPrice()
+                product.getDescription(),
+                product.getPrice(),
+                product.getQuantity(),
+                new CategoryResponse(product.getCategory().getId(), product.getCategory().getName(),
+                        product.getCategory().getDescription()),
+                new BrandResponse(product.getBrand().getId(), product.getBrand().getName(),
+                        product.getBrand().getDescription())
         );
     }
 
@@ -53,24 +64,17 @@ public class ProductService {
     }
 
     @Transactional
-    public Product create(Product entity) {
-        entity.setId(null);
-        entity.setCategory(resolveCategory(entity.getCategory()));
-        entity.setBrand(resolveBrand(entity.getBrand()));
-        return save(entity);
+    public ProductResponse create(ProductRequest request) {
+        Product product = new Product();
+        applyRequest(product, request);
+        return toResponse(save(product));
     }
 
     @Transactional
-    public Product update(Long id, Product entity) {
+    public ProductResponse update(Long id, ProductRequest request) {
         Product existing = findProductEntity(id);
-        existing.setSku(entity.getSku());
-        existing.setName(entity.getName());
-        existing.setDescription(entity.getDescription());
-        existing.setPrice(entity.getPrice());
-        existing.setQuantity(entity.getQuantity());
-        existing.setCategory(resolveCategory(entity.getCategory()));
-        existing.setBrand(resolveBrand(entity.getBrand()));
-        return save(existing);
+        applyRequest(existing, request);
+        return toResponse(save(existing));
     }
 
     @Transactional
@@ -94,19 +98,29 @@ public class ProductService {
         }
     }
 
-    private Category resolveCategory(Category reference) {
-        if (reference == null || reference.getId() == null || reference.getId() <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "category.id must be a positive number.");
-        }
-        return categoryRepository.findById(reference.getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found: " + reference.getId()));
+    private void applyRequest(Product product, ProductRequest request) {
+        product.setSku(request.sku());
+        product.setName(request.name());
+        product.setDescription(request.description());
+        product.setPrice(request.price());
+        product.setQuantity(request.quantity());
+        product.setCategory(resolveCategory(request.category()));
+        product.setBrand(resolveBrand(request.brand()));
     }
 
-    private Brand resolveBrand(Brand reference) {
-        if (reference == null || reference.getId() == null || reference.getId() <= 0) {
+    private Category resolveCategory(ProductReferenceRequest reference) {
+        if (reference == null || reference.id() == null || reference.id() <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "category.id must be a positive number.");
+        }
+        return categoryRepository.findById(reference.id())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found: " + reference.id()));
+    }
+
+    private Brand resolveBrand(ProductReferenceRequest reference) {
+        if (reference == null || reference.id() == null || reference.id() <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "brand.id must be a positive number.");
         }
-        return brandRepository.findById(reference.getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand not found: " + reference.getId()));
+        return brandRepository.findById(reference.id())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand not found: " + reference.id()));
     }
 }

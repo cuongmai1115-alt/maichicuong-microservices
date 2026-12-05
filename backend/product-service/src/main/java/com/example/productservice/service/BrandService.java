@@ -1,6 +1,8 @@
 package com.example.productservice.service;
 
 import com.example.productservice.entity.Brand;
+import com.example.productservice.dto.BrandRequest;
+import com.example.productservice.dto.BrandResponse;
 import com.example.productservice.repository.BrandRepository;
 
 import java.util.List;
@@ -21,32 +23,33 @@ public class BrandService {
 
     }
 
-    public List<Brand> getAll() {
-        return repository.findAll();
+    public List<BrandResponse> getAll() {
+        return repository.findAll().stream().map(this::toResponse).toList();
     }
 
-    public Brand getById(Long id) {
-        return repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand not found: " + id));
-    }
-
-    @Transactional
-    public Brand create(Brand entity) {
-        entity.setId(null);
-        return save(entity);
+    public BrandResponse getById(Long id) {
+        return toResponse(findEntity(id));
     }
 
     @Transactional
-    public Brand update(Long id, Brand entity) {
-        Brand existing = getById(id);
-        existing.setName(entity.getName());
-        existing.setDescription(entity.getDescription());
-        return save(existing);
+    public BrandResponse create(BrandRequest request) {
+        Brand brand = new Brand();
+        brand.setName(request.name());
+        brand.setDescription(request.description());
+        return toResponse(save(brand));
+    }
+
+    @Transactional
+    public BrandResponse update(Long id, BrandRequest request) {
+        Brand existing = findEntity(id);
+        existing.setName(request.name());
+        existing.setDescription(request.description());
+        return toResponse(save(existing));
     }
 
     @Transactional
     public void delete(Long id) {
-        Brand entity = getById(id);
+        Brand entity = findEntity(id);
         try {
             repository.delete(entity);
             repository.flush();
@@ -63,5 +66,14 @@ public class BrandService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "A unique value or relationship conflicts with existing data.", exception);
         }
+    }
+
+    private BrandResponse toResponse(Brand brand) {
+        return new BrandResponse(brand.getId(), brand.getName(), brand.getDescription());
+    }
+
+    private Brand findEntity(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand not found: " + id));
     }
 }

@@ -3,6 +3,9 @@ package com.example.orderservice.service;
 import com.example.orderservice.client.ProductClient;
 import com.example.orderservice.dto.ProductResponse;
 import com.example.orderservice.dto.OrderItemRequest;
+import com.example.orderservice.dto.OrderCrudRequest;
+import com.example.orderservice.dto.OrderCrudResponse;
+import com.example.orderservice.dto.OrderItemResponse;
 import com.example.orderservice.dto.OrderRequest;
 import com.example.orderservice.dto.OrderResponse;
 import com.example.orderservice.entity.Order;
@@ -34,13 +37,12 @@ public class OrderService {
         this.productClient = productClient;
     }
 
-    public List<Order> getAll() {
-        return repository.findAll();
+    public List<OrderCrudResponse> getAll() {
+        return repository.findAll().stream().map(this::toCrudResponse).toList();
     }
 
-    public Order getById(Long id) {
-        return repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found: " + id));
+    public OrderCrudResponse getById(Long id) {
+        return toCrudResponse(findOrderEntity(id));
     }
 
     public ProductResponse getProduct(Long productId) {
@@ -49,6 +51,19 @@ public class OrderService {
 
     @Transactional
     public OrderResponse createOrder(OrderRequest request) {
+        if (request.items() == null || request.items().isEmpty()) {
+            Order order = new Order();
+            order.setCustomerName(request.customerName());
+            order.setCustomerPhone(request.customerPhone());
+            order.setShippingAddress(request.shippingAddress());
+            order.setTotalAmount(request.totalAmount());
+            if (request.status() != null && !request.status().isBlank()) {
+                order.setStatus(request.status());
+            }
+            Order savedOrder = repository.saveAndFlush(order);
+            return new OrderResponse(savedOrder.getId(), savedOrder.getTotalAmount());
+        }
+
         List<OrderItem> orderItems = new ArrayList<>();
         BigDecimal totalAmount = BigDecimal.ZERO;
 
@@ -80,19 +95,19 @@ public class OrderService {
     }
 
     @Transactional
-    public Order update(Long id, Order entity) {
-        Order existing = getById(id);
-        existing.setCustomerName(entity.getCustomerName());
-        existing.setCustomerPhone(entity.getCustomerPhone());
-        existing.setShippingAddress(entity.getShippingAddress());
-        existing.setTotalAmount(entity.getTotalAmount());
-        existing.setStatus(entity.getStatus());
-        return save(existing);
+    public OrderCrudResponse update(Long id, OrderCrudRequest request) {
+        Order existing = findOrderEntity(id);
+        existing.setCustomerName(request.customerName());
+        existing.setCustomerPhone(request.customerPhone());
+        existing.setShippingAddress(request.shippingAddress());
+        existing.setTotalAmount(request.totalAmount());
+        existing.setStatus(request.status());
+        return toCrudResponse(save(existing));
     }
 
     @Transactional
     public void delete(Long id) {
-        Order entity = getById(id);
+        Order entity = findOrderEntity(id);
         try {
             repository.delete(entity);
             repository.flush();
@@ -109,5 +124,20 @@ public class OrderService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "A unique value or relationship conflicts with existing data.", exception);
         }
+    }
+
+    private OrderCrudResponse toCrudResponse(Order order) {
+        List<OrderItemResponse> items = orderItemRepository.findAllByOrder_IdOrderByIdAsc(order.getId())
+                .stream()
+                .map(item -> new OrderItemResponse(item.getId(), item.getProductId(), item.getProductName(),
+                        item.getQuantity(), item.getUnitPrice()))
+                .toList();
+        return new OrderCrudResponse(order.getId(), order.getCustomerName(), order.getCustomerPhone(),
+                order.getShippingAddress(), order.getTotalAmount(), order.getStatus(), order.getCreatedAt(), items);
+    }
+
+    private Order findOrderEntity(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found: " + id));
     }
 }

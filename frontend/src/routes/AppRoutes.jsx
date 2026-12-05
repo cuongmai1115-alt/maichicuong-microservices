@@ -2,7 +2,11 @@ import { Route, Routes } from "react-router-dom";
 import AdminLayout from "../layouts/AdminLayout.jsx";
 import ClientLayout from "../layouts/ClientLayout.jsx";
 import AdminDashboardPage from "../pages/admin/DashboardPage.jsx";
-import AdminPlaceholderPage from "../pages/admin/AdminPlaceholderPage.jsx";
+import OrderManagementPage from "../pages/admin/OrderManagementPage.jsx";
+import ProductManagementPage from "../pages/admin/ProductManagementPage.jsx";
+import ReferenceDataPage from "../pages/admin/ReferenceDataPage.jsx";
+import { brandService } from "../services/brandService.js";
+import { categoryService } from "../services/categoryService.js";
 import CartPage from "../pages/client/CartPage.jsx";
 import HomePage from "../pages/client/HomePage.jsx";
 import OrderSuccessPage from "../pages/client/OrderSuccessPage.jsx";
@@ -31,10 +35,10 @@ export default function AppRoutes() {
       </Route>
       <Route path="/admin" element={<AdminLayout />}>
         <Route index element={<AdminDashboardPage />} />
-        <Route path="categories" element={<AdminPlaceholderPage title="Quản lý loại sản phẩm" />} />
-        <Route path="brands" element={<AdminPlaceholderPage title="Quản lý thương hiệu" />} />
-        <Route path="products" element={<AdminPlaceholderPage title="Quản lý sản phẩm" />} />
-        <Route path="orders" element={<AdminPlaceholderPage title="Quản lý đơn hàng" />} />
+        <Route path="categories" element={<ReferenceDataPage title="Loại sản phẩm" resource={categoryService} />} />
+        <Route path="brands" element={<ReferenceDataPage title="Thương hiệu" resource={brandService} />} />
+        <Route path="products" element={<ProductManagementPage />} />
+        <Route path="orders" element={<OrderManagementPage />} />
       </Route>
       <Route path="*" element={<NotFoundPage />} />
     </Routes>

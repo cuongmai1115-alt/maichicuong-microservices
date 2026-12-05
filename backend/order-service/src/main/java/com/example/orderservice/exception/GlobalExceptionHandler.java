@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -44,6 +45,13 @@ public class GlobalExceptionHandler {
     public ResponseEntity<?> handleRemoteError(HttpServerErrorException ex) {
         return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of(
                 "message", "Service phụ thuộc trả về lỗi không mong đợi"
+        ));
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<?> handleStatus(ResponseStatusException ex) {
+        return ResponseEntity.status(ex.getStatusCode()).body(Map.of(
+                "message", ex.getReason() == null ? "Yêu cầu không hợp lệ" : ex.getReason()
         ));
     }
 }

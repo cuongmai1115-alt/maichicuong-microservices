@@ -1,7 +1,8 @@
 package com.example.productservice.controller;
 
-import com.example.productservice.entity.Brand;
 import com.example.productservice.service.BrandService;
+import com.example.productservice.dto.BrandRequest;
+import com.example.productservice.dto.BrandResponse;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
@@ -26,24 +27,24 @@ public class BrandController {
     }
 
     @GetMapping
-    public List<Brand> getAll() {
+    public List<BrandResponse> getAll() {
         return service.getAll();
     }
 
     @GetMapping("/{id}")
-    public Brand getById(@PathVariable Long id) {
+    public BrandResponse getById(@PathVariable Long id) {
         return service.getById(id);
     }
 
     @PostMapping
-    public ResponseEntity<Brand> create(@Valid @RequestBody Brand entity) {
-        Brand created = service.create(entity);
-        return ResponseEntity.created(URI.create("/api/brands/" + created.getId())).body(created);
+    public ResponseEntity<BrandResponse> create(@Valid @RequestBody BrandRequest request) {
+        BrandResponse created = service.create(request);
+        return ResponseEntity.created(URI.create("/api/brands/" + created.id())).body(created);
     }
 
     @PutMapping("/{id}")
-    public Brand update(@PathVariable Long id, @Valid @RequestBody Brand entity) {
-        return service.update(id, entity);
+    public BrandResponse update(@PathVariable Long id, @Valid @RequestBody BrandRequest request) {
+        return service.update(id, request);
     }
 
     @DeleteMapping("/{id}")

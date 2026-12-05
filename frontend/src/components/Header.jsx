@@ -14,6 +14,7 @@ export default function Header() {
         <nav className="main-nav" aria-label="Điều hướng chính">
           <NavLink to="/" end>Trang chủ</NavLink>
           <NavLink to="/products">Sản phẩm</NavLink>
+          <NavLink to="/admin">Quản trị</NavLink>
         </nav>
         <Link className="cart-nav" to="/cart" aria-label={`Giỏ hàng, ${count} sản phẩm`}>
           <span aria-hidden="true">▣</span>
