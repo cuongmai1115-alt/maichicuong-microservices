@@ -33,7 +33,8 @@ export default function Cart({ compact = false }) {
             <div className="cart-item-controls">
               <button aria-label={`Giảm ${item.name}`} onClick={() => setQuantity(item.productId, item.quantity - 1)}>−</button>
               <span>{item.quantity}</span>
-              <button aria-label={`Tăng ${item.name}`} onClick={() => setQuantity(item.productId, item.quantity + 1)}>+</button>
+              <button aria-label={`Tăng ${item.name}`} disabled={item.stock != null && item.quantity >= item.stock}
+                onClick={() => setQuantity(item.productId, item.quantity + 1)}>+</button>
               <button className="remove-button" aria-label={`Xóa ${item.name}`} onClick={() => remove(item.productId)}>×</button>
             </div>
           </div>

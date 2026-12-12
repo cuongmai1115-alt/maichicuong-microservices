@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { apiErrorMessage } from "../../services/apiErrorMessage.js";
 import { orderService } from "../../services/orderService.js";
 
-const STATUS_OPTIONS = ["PENDING", "CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED", "CANCELLED"];
+const STATUS_OPTIONS = ["PENDING", "CONFIRMED", "REJECTED", "PROCESSING", "SHIPPED", "DELIVERED", "CANCELLED"];
 const money = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" });
 const dateTime = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" });
 
@@ -70,7 +70,7 @@ export default function OrderManagementPage() {
         <div>
           <span className="eyebrow">CRUD</span>
           <h1>Quản lý đơn hàng</h1>
-          <p className="muted">Theo dõi đơn phát sinh từ quy trình đặt hàng và cập nhật trạng thái.</p>
+          <p className="muted">Theo dõi đơn phát sinh từ quy trình đặt hàng và cập nhật trạng thái. Đơn mới ở PENDING, Product Service xử lý kho xong sẽ chuyển sang CONFIRMED hoặc REJECTED. Chuyển đơn đã trừ kho sang CANCELLED sẽ hoàn lại tồn kho.</p>
         </div>
         <span className="admin-count">{orders.length} đơn hàng</span>
       </div>

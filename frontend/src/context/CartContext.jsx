@@ -24,13 +24,19 @@ export function CartProvider({ children }) {
   }, [items]);
 
   const cart = useMemo(() => {
+    // Câu E: không cho số lượng trong giỏ vượt tồn kho. Trả về false nếu không thêm được.
     const add = (product, quantity) => {
+      const stock = Number(product.quantity ?? 0);
+      const found = items.find((item) => item.productId === product.id);
+      const nextQuantity = (found ? found.quantity : 0) + quantity;
+      if (nextQuantity > stock) return false;
+
       setItems((current) => {
-        const found = current.find((item) => item.productId === product.id);
-        if (found) {
+        const exists = current.find((item) => item.productId === product.id);
+        if (exists) {
           return current.map((item) =>
             item.productId === product.id
-              ? { ...item, quantity: item.quantity + quantity }
+              ? { ...item, quantity: item.quantity + quantity, stock }
               : item,
           );
         }
@@ -41,13 +47,17 @@ export function CartProvider({ children }) {
             name: product.name,
             price: Number(product.price),
             quantity,
+            stock,
           },
         ];
       });
+      return true;
     };
 
     const setQuantity = (productId, quantity) => {
       if (quantity < 1) return;
+      const found = items.find((item) => item.productId === productId);
+      if (found?.stock != null && quantity > found.stock) return;
       setItems((current) =>
         current.map((item) =>
           item.productId === productId ? { ...item, quantity } : item,

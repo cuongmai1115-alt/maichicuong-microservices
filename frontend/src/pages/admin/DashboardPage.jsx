@@ -4,6 +4,7 @@ const sections = [
   ["Loại sản phẩm", "/admin/categories", "categories"],
   ["Thương hiệu", "/admin/brands", "brands"],
   ["Sản phẩm", "/admin/products", "products"],
+  ["Ảnh sản phẩm", "/admin/product-images", "product-images"],
   ["Đơn hàng", "/admin/orders", "orders"],
 ];
 

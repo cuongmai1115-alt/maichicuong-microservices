@@ -4,6 +4,7 @@ import ClientLayout from "../layouts/ClientLayout.jsx";
 import AdminDashboardPage from "../pages/admin/DashboardPage.jsx";
 import OrderManagementPage from "../pages/admin/OrderManagementPage.jsx";
 import ProductManagementPage from "../pages/admin/ProductManagementPage.jsx";
+import ProductImagePage from "../pages/admin/ProductImagePage.jsx";
 import ReferenceDataPage from "../pages/admin/ReferenceDataPage.jsx";
 import { brandService } from "../services/brandService.js";
 import { categoryService } from "../services/categoryService.js";
@@ -38,6 +39,7 @@ export default function AppRoutes() {
         <Route path="categories" element={<ReferenceDataPage title="Loại sản phẩm" resource={categoryService} />} />
         <Route path="brands" element={<ReferenceDataPage title="Thương hiệu" resource={brandService} />} />
         <Route path="products" element={<ProductManagementPage />} />
+        <Route path="product-images" element={<ProductImagePage />} />
         <Route path="orders" element={<OrderManagementPage />} />
       </Route>
       <Route path="*" element={<NotFoundPage />} />

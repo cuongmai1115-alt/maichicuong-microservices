@@ -17,7 +17,10 @@ export default function Header() {
           <NavLink to="/admin">Quản trị</NavLink>
         </nav>
         <Link className="cart-nav" to="/cart" aria-label={`Giỏ hàng, ${count} sản phẩm`}>
-          <span aria-hidden="true">▣</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M6 7h12l-1 13H7L6 7Z" />
+            <path d="M9 7a3 3 0 0 1 6 0" />
+          </svg>
           <span>Giỏ hàng</span>
           <b>{count}</b>
         </Link>

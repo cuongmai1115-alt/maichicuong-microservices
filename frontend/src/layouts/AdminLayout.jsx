@@ -5,6 +5,7 @@ const links = [
   ["Loại sản phẩm", "/admin/categories"],
   ["Thương hiệu", "/admin/brands"],
   ["Sản phẩm", "/admin/products"],
+  ["Ảnh sản phẩm", "/admin/product-images"],
   ["Đơn hàng", "/admin/orders"],
 ];
 
