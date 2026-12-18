@@ -24,6 +24,9 @@ public class Order {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "customer_id")
+    private Long customerId;
+
     @Column(name = "customer_name", length = 150, nullable = false, columnDefinition = "nvarchar(150)")
     @NotBlank
     @Size(max = 150)
@@ -50,6 +53,9 @@ public class Order {
     @Size(max = 30)
     private String status = "PENDING";
 
+    @Column(name = "payment_status", length = 20)
+    private String paymentStatus = "UNPAID";
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -62,6 +68,14 @@ public class Order {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public Long getCustomerId() {
+        return customerId;
+    }
+
+    public void setCustomerId(Long customerId) {
+        this.customerId = customerId;
     }
 
     public String getCustomerName() {
@@ -102,6 +116,14 @@ public class Order {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public String getPaymentStatus() {
+        return paymentStatus == null ? "UNPAID" : paymentStatus;
+    }
+
+    public void setPaymentStatus(String paymentStatus) {
+        this.paymentStatus = paymentStatus;
     }
 
     public LocalDateTime getCreatedAt() {

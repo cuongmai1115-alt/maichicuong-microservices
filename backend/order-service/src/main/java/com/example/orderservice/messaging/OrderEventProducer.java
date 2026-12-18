@@ -34,4 +34,8 @@ public class OrderEventProducer {
         );
         System.out.println("Producer - Đã gửi OrderCancelled: " + message);
     }
+
+    public void sendOrderFulfillment(Long orderId) {
+        rabbitTemplate.convertAndSend(RabbitMQConfig.ORDER_EXCHANGE, RabbitMQConfig.ORDER_FULFILLMENT_ROUTING_KEY, orderId);
+    }
 }

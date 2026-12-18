@@ -55,7 +55,7 @@ public class BrandService {
             repository.flush();
         } catch (DataIntegrityViolationException exception) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Cannot delete Brand because it is referenced by other data.", exception);
+                    "Không thể xóa thương hiệu vì đang được dữ liệu khác sử dụng", exception);
         }
     }
 
@@ -64,7 +64,7 @@ public class BrandService {
             return repository.saveAndFlush(entity);
         } catch (DataIntegrityViolationException exception) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "A unique value or relationship conflicts with existing data.", exception);
+                    "Dữ liệu bị trùng hoặc quan hệ không hợp lệ", exception);
         }
     }
 
@@ -74,6 +74,6 @@ public class BrandService {
 
     private Brand findEntity(Long id) {
         return repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand not found: " + id));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy thương hiệu: " + id));
     }
 }

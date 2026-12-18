@@ -1,6 +1,7 @@
 package com.example.orderservice.controller;
 
-import com.example.orderservice.entity.Cart;
+import com.example.orderservice.dto.CartRequest;
+import com.example.orderservice.dto.CartResponse;
 import com.example.orderservice.service.CartService;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -26,24 +27,24 @@ public class CartController {
     }
 
     @GetMapping
-    public List<Cart> getAll() {
+    public List<CartResponse> getAll() {
         return service.getAll();
     }
 
     @GetMapping("/{id}")
-    public Cart getById(@PathVariable Long id) {
+    public CartResponse getById(@PathVariable Long id) {
         return service.getById(id);
     }
 
     @PostMapping
-    public ResponseEntity<Cart> create(@Valid @RequestBody Cart entity) {
-        Cart created = service.create(entity);
-        return ResponseEntity.created(URI.create("/api/carts/" + created.getId())).body(created);
+    public ResponseEntity<CartResponse> create(@Valid @RequestBody CartRequest request) {
+        CartResponse created = service.create(request);
+        return ResponseEntity.created(URI.create("/api/carts/" + created.id())).body(created);
     }
 
     @PutMapping("/{id}")
-    public Cart update(@PathVariable Long id, @Valid @RequestBody Cart entity) {
-        return service.update(id, entity);
+    public CartResponse update(@PathVariable Long id, @Valid @RequestBody CartRequest request) {
+        return service.update(id, request);
     }
 
     @DeleteMapping("/{id}")

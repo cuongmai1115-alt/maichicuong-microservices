@@ -31,7 +31,7 @@ export default function Cart({ compact = false }) {
               <strong>{formatPrice(item.price)}</strong>
             </div>
             <div className="cart-item-controls">
-              <button aria-label={`Giảm ${item.name}`} onClick={() => setQuantity(item.productId, item.quantity - 1)}>−</button>
+              <button aria-label={`Giảm ${item.name}`} disabled={item.quantity <= 1} onClick={() => setQuantity(item.productId, item.quantity - 1)}>−</button>
               <span>{item.quantity}</span>
               <button aria-label={`Tăng ${item.name}`} disabled={item.stock != null && item.quantity >= item.stock}
                 onClick={() => setQuantity(item.productId, item.quantity + 1)}>+</button>
@@ -44,7 +44,7 @@ export default function Cart({ compact = false }) {
         <span>Tổng tiền</span>
         <strong>{formatPrice(total)}</strong>
       </div>
-      <Link className="button button-success button-block" to="/cart">Đặt hàng</Link>
+      {compact && <Link className="button button-success button-block" to="/cart">Đặt hàng</Link>}
     </section>
   );
 }

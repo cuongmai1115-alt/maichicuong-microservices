@@ -99,14 +99,14 @@ class CrudApiTests {
         long orderId = create("/api/orders", orderJson);
         String createdAt = check("GET", "/api/orders/" + orderId, null, 200).path("createdAt").asString();
         String itemJson = """
-                {"order":{"id":%d},"productId":123456789,"productName":"Cà phê sữa",
+                {"orderId":%d,"productId":123456789,"productName":"Cà phê sữa",
                  "quantity":2,"unitPrice":12500.25}
                 """.formatted(orderId);
         long itemId = create("/api/order-items", itemJson);
         String cartJson = "{\"customerId\":123456789}";
         long cartId = create("/api/carts", cartJson);
         String cartItemJson = """
-                {"cart":{"id":%d},"productId":123456789,"quantity":1,"unitPrice":12500.25}
+                {"cartId":%d,"productId":123456789,"quantity":1,"unitPrice":12500.25}
                 """.formatted(cartId);
         long cartItemId = create("/api/cart-items", cartItemJson);
 
@@ -114,9 +114,8 @@ class CrudApiTests {
         check("POST", "/api/orders", orderJson.replace("25000.50", "-1.00"), 400);
         check("POST", "/api/order-items", itemJson.replace("\"quantity\":2", "\"quantity\":0"), 400);
         check("POST", "/api/order-items", itemJson.replace("\"productId\":123456789", "\"productId\":-1"), 400);
-        check("POST", "/api/order-items", itemJson.replace("\"order\":{\"id\":" + orderId + "}", "\"order\":{}"), 400);
-        check("POST", "/api/order-items", itemJson.replace("\"order\":{\"id\":" + orderId + "}",
-                "\"order\":{\"id\":9223372036854775807}"), 404);
+        check("POST", "/api/order-items", itemJson.replace("\"orderId\":" + orderId, "\"orderId\":null"), 400);
+        check("POST", "/api/order-items", itemJson.replace("\"orderId\":" + orderId, "\"orderId\":9223372036854775807"), 404);
         check("POST", "/api/carts", "{\"customerId\":0}", 400);
         check("POST", "/api/cart-items", cartItemJson, 409);
         check("POST", "/api/cart-items", cartItemJson.replace("12500.25", "12500.251"), 400);
@@ -125,24 +124,25 @@ class CrudApiTests {
         check("DELETE", "/api/orders/" + orderId, null, 409);
         check("DELETE", "/api/carts/" + cartId, null, 409);
 
-        String updatedOrder = orderJson.replace("PENDING", "CONFIRMED").replace("25000.50", "26000.50");
+        check("PUT", "/api/orders/" + orderId, orderJson.replace("PENDING", "CONFIRMED"), 409);
+        String updatedOrder = orderJson.replace("PENDING", "DRAFT").replace("25000.50", "26000.50");
         JsonNode result = exercise("/api/orders", orderId, updatedOrder);
         assertEquals("Khách hàng kiểm thử", result.path("customerName").asString());
         assertEquals("Thành phố Hồ Chí Minh", result.path("shippingAddress").asString());
-        assertEquals("CONFIRMED", result.path("status").asString());
+        assertEquals("DRAFT", result.path("status").asString());
         assertEquals(createdAt, result.path("createdAt").asString());
         assertMoney("26000.50", result.path("totalAmount"));
         String updatedItem = itemJson.replace("12500.25", "13000.25");
         JsonNode item = exercise("/api/order-items", itemId, updatedItem);
         assertEquals("Cà phê sữa", item.path("productName").asString());
-        assertEquals(orderId, item.path("order").path("id").asLong());
+        assertEquals(orderId, item.path("orderId").asLong());
         assertMoney("13000.25", item.path("unitPrice"));
         String updatedCart = "{\"customerId\":987654321}";
         assertEquals(987654321L, exercise("/api/carts", cartId, updatedCart).path("customerId").asLong());
         String updatedCartItem = cartItemJson.replace("\"quantity\":1", "\"quantity\":3");
         JsonNode cartItem = exercise("/api/cart-items", cartItemId, updatedCartItem);
         assertEquals(3, cartItem.path("quantity").asInt());
-        assertEquals(cartId, cartItem.path("cart").path("id").asLong());
+        assertEquals(cartId, cartItem.path("cartId").asLong());
 
         deleteAndCheck("/api/order-items", itemId, updatedItem);
         deleteAndCheck("/api/cart-items", cartItemId, updatedCartItem);

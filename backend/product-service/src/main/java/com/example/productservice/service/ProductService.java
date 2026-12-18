@@ -3,7 +3,7 @@ package com.example.productservice.service;
 import com.example.productservice.entity.Product;
 import com.example.productservice.dto.BrandResponse;
 import com.example.productservice.dto.CategoryResponse;
-import com.example.productservice.dto.ProductReferenceRequest;
+import com.example.productservice.dto.IdReferenceRequest;
 import com.example.productservice.dto.ProductRequest;
 import com.example.productservice.dto.ProductResponse;
 import com.example.productservice.exception.ResourceNotFoundException;
@@ -13,6 +13,8 @@ import com.example.productservice.repository.CategoryRepository;
 import com.example.productservice.entity.Brand;
 import com.example.productservice.repository.BrandRepository;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -54,6 +56,11 @@ public class ProductService {
                 .toList();
     }
 
+    public Page<ProductResponse> search(String keyword, Long categoryId, Long brandId, Pageable pageable) {
+        String cleanKeyword = keyword == null || keyword.isBlank() ? null : keyword.trim();
+        return repository.search(cleanKeyword, categoryId, brandId, pageable).map(this::toResponse);
+    }
+
     public ProductResponse getById(Long id) {
         return toResponse(findProductEntity(id));
     }
@@ -85,7 +92,7 @@ public class ProductService {
             repository.flush();
         } catch (DataIntegrityViolationException exception) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Cannot delete Product because it is referenced by other data.", exception);
+                    "Không thể xóa sản phẩm vì đang được dữ liệu khác sử dụng", exception);
         }
     }
 
@@ -94,7 +101,7 @@ public class ProductService {
             return repository.saveAndFlush(entity);
         } catch (DataIntegrityViolationException exception) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "A unique value or relationship conflicts with existing data.", exception);
+                    "Dữ liệu bị trùng hoặc quan hệ không hợp lệ", exception);
         }
     }
 
@@ -108,19 +115,19 @@ public class ProductService {
         product.setBrand(resolveBrand(request.brand()));
     }
 
-    private Category resolveCategory(ProductReferenceRequest reference) {
+    private Category resolveCategory(IdReferenceRequest reference) {
         if (reference == null || reference.id() == null || reference.id() <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "category.id must be a positive number.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mã loại sản phẩm phải lớn hơn 0");
         }
         return categoryRepository.findById(reference.id())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found: " + reference.id()));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy loại sản phẩm: " + reference.id()));
     }
 
-    private Brand resolveBrand(ProductReferenceRequest reference) {
+    private Brand resolveBrand(IdReferenceRequest reference) {
         if (reference == null || reference.id() == null || reference.id() <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "brand.id must be a positive number.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mã thương hiệu phải lớn hơn 0");
         }
         return brandRepository.findById(reference.id())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand not found: " + reference.id()));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy thương hiệu: " + reference.id()));
     }
 }

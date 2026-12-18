@@ -2,6 +2,7 @@
 -- Chay sau khi Product Service da tao cac bang categories, brands, products, product_images.
 -- Script co the chay lai: cac SKU, category, brand va image URL da ton tai se duoc bo qua.
 
+USE product_db;
 START TRANSACTION;
 
 INSERT INTO categories (name, description)

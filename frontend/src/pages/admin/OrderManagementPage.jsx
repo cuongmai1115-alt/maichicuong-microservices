@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiErrorMessage } from "../../services/apiErrorMessage.js";
-import { orderService } from "../../services/orderService.js";
+import { canCancelOrder, ORDER_STATUS_LABELS, orderService, PAYMENT_STATUS_LABELS } from "../../services/orderService.js";
 
-const STATUS_OPTIONS = ["PENDING", "CONFIRMED", "REJECTED", "PROCESSING", "SHIPPED", "DELIVERED", "CANCELLED"];
+const NEXT_STATUS = { CONFIRMED: "PROCESSING", PROCESSING: "SHIPPED", SHIPPED: "DELIVERED", COMPLETING: "DELIVERED" };
 const money = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" });
 const dateTime = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" });
+
+const PAYMENT_BADGE = {
+  PAID: "badge-success",
+  UNPAID: "badge-warning",
+  REFUND_REQUESTED: "badge-info",
+  REFUNDED: "badge-muted",
+};
 
 export default function OrderManagementPage() {
   const [orders, setOrders] = useState([]);
@@ -35,14 +42,16 @@ export default function OrderManagementPage() {
     setError("");
     setNotice("");
     try {
-      await orderService.update(order.id, {
+      const updated = await orderService.update(order.id, {
         customerName: order.customerName,
         customerPhone: order.customerPhone,
         shippingAddress: order.shippingAddress,
         totalAmount: Number(order.totalAmount),
         status: statusDrafts[order.id] ?? order.status,
       });
-      setNotice(`Đã cập nhật trạng thái đơn #${order.id}.`);
+      setNotice(updated.status === "COMPLETING"
+        ? `Đơn #${order.id} đang chờ kho xác nhận xuất hàng.`
+        : `Đã cập nhật trạng thái đơn #${order.id}.`);
       await loadOrders();
     } catch (requestError) {
       setError(apiErrorMessage(requestError, "Không cập nhật được trạng thái đơn hàng."));
@@ -51,8 +60,25 @@ export default function OrderManagementPage() {
     }
   }
 
+  async function cancelOrder(order) {
+    if (!window.confirm(`Hủy đơn hàng #${order.id}? Hệ thống sẽ tự động hoàn kho và hoàn tiền (nếu đã thanh toán).`)) return;
+    setSavingId(order.id);
+    setError("");
+    setNotice("");
+    try {
+      await orderService.cancel(order.id);
+      setNotice(`Đã hủy đơn hàng #${order.id} và gửi sự kiện hoàn kho / hoàn tiền.`);
+      await loadOrders();
+    } catch (requestError) {
+      setError(apiErrorMessage(requestError, "Không hủy được đơn hàng."));
+    } finally {
+      setSavingId(null);
+    }
+  }
+
   async function deleteOrder(order) {
     if (!window.confirm(`Xóa đơn hàng #${order.id}?`)) return;
+    setSavingId(order.id);
     setError("");
     setNotice("");
     try {
@@ -61,6 +87,8 @@ export default function OrderManagementPage() {
       await loadOrders();
     } catch (requestError) {
       setError(apiErrorMessage(requestError, "Không xóa được đơn hàng."));
+    } finally {
+      setSavingId(null);
     }
   }
 
@@ -68,11 +96,12 @@ export default function OrderManagementPage() {
     <section className="admin-content">
       <div className="admin-page-heading">
         <div>
-          <span className="eyebrow">CRUD</span>
           <h1>Quản lý đơn hàng</h1>
-          <p className="muted">Theo dõi đơn phát sinh từ quy trình đặt hàng và cập nhật trạng thái. Đơn mới ở PENDING, Product Service xử lý kho xong sẽ chuyển sang CONFIRMED hoặc REJECTED. Chuyển đơn đã trừ kho sang CANCELLED sẽ hoàn lại tồn kho.</p>
         </div>
-        <span className="admin-count">{orders.length} đơn hàng</span>
+        <div className="form-inline-actions">
+          <span className="admin-count">{orders.length} đơn hàng</span>
+          <button type="button" className="table-action" disabled={loading || savingId !== null} onClick={loadOrders}>Làm mới</button>
+        </div>
       </div>
 
       {notice && <div className="notice notice-success" role="status">{notice}</div>}
@@ -81,9 +110,23 @@ export default function OrderManagementPage() {
       <div className="admin-table-wrap panel">
         {loading ? <p className="muted">Đang tải đơn hàng…</p> : orders.length === 0 ? <p className="muted">Chưa có đơn hàng. Đơn hàng sẽ xuất hiện sau khi khách đặt từ cửa hàng.</p> : (
           <table className="admin-table admin-order-table">
-            <thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Ngày tạo</th><th>Sản phẩm</th><th>Tổng tiền</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+            <thead>
+              <tr>
+                <th>Mã đơn</th>
+                <th>Khách hàng</th>
+                <th>Ngày tạo</th>
+                <th>Sản phẩm</th>
+                <th>Tổng tiền</th>
+                <th>Thanh toán</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
             <tbody>
-              {orders.map((order) => (
+              {orders.map((order) => {
+                const next = NEXT_STATUS[order.status];
+                const waitingForPayment = next === "DELIVERED" && order.paymentStatus !== "PAID";
+                return (
                 <tr key={order.id}>
                   <td><strong>#{order.id}</strong></td>
                   <td>
@@ -106,20 +149,32 @@ export default function OrderManagementPage() {
                   </td>
                   <td>{money.format(Number(order.totalAmount))}</td>
                   <td>
+                    <span className={`status-badge ${PAYMENT_BADGE[order.paymentStatus] || "badge-muted"}`}>
+                      {PAYMENT_STATUS_LABELS[order.paymentStatus] ?? "Chưa thanh toán"}
+                    </span>
+                  </td>
+                  <td>
                     <select className="admin-status-select" aria-label={`Trạng thái đơn ${order.id}`}
-                      value={statusDrafts[order.id] ?? order.status}
+                      value={statusDrafts[order.id] ?? order.status} disabled={!next || waitingForPayment || savingId !== null}
                       onChange={(event) => setStatusDrafts({ ...statusDrafts, [order.id]: event.target.value })}>
-                      {!STATUS_OPTIONS.includes(order.status) && <option value={order.status}>{order.status}</option>}
-                      {STATUS_OPTIONS.map((status) => <option key={status} value={status}>{status}</option>)}
+                      <option value={order.status}>{ORDER_STATUS_LABELS[order.status] ?? order.status}</option>
+                      {next && <option value={next}>{order.status === "COMPLETING" ? "Gửi lại yêu cầu xuất kho" : ORDER_STATUS_LABELS[next]}</option>}
                     </select>
+                    {waitingForPayment && <span className="admin-secondary-line">Cần xác nhận thanh toán</span>}
                   </td>
                   <td className="admin-row-actions">
-                    <button type="button" className="table-action" disabled={savingId === order.id}
-                      onClick={() => saveStatus(order)}>{savingId === order.id ? "Đang lưu…" : "Lưu trạng thái"}</button>
-                    <button type="button" className="table-action table-action-danger" onClick={() => deleteOrder(order)}>Xóa</button>
+                    {next && <button type="button" className="table-action" disabled={savingId !== null || waitingForPayment || statusDrafts[order.id] === order.status}
+                      onClick={() => saveStatus(order)}>{savingId === order.id ? "Đang lưu…" : "Lưu"}</button>}
+                    {canCancelOrder(order) && (
+                      <button type="button" className="table-action table-action-danger" disabled={savingId !== null}
+                        onClick={() => cancelOrder(order)}>Hủy đơn</button>
+                    )}
+                    {order.status === "DRAFT" && <button type="button" className="table-action table-action-danger"
+                      disabled={savingId !== null} onClick={() => deleteOrder(order)}>Xóa đơn nháp</button>}
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         )}

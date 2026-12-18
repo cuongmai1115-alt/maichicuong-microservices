@@ -1,6 +1,7 @@
 package com.example.orderservice.controller;
 
-import com.example.orderservice.entity.OrderItem;
+import com.example.orderservice.dto.OrderItemSaveRequest;
+import com.example.orderservice.dto.OrderItemDetailResponse;
 import com.example.orderservice.service.OrderItemService;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -26,24 +27,24 @@ public class OrderItemController {
     }
 
     @GetMapping
-    public List<OrderItem> getAll() {
+    public List<OrderItemDetailResponse> getAll() {
         return service.getAll();
     }
 
     @GetMapping("/{id}")
-    public OrderItem getById(@PathVariable Long id) {
+    public OrderItemDetailResponse getById(@PathVariable Long id) {
         return service.getById(id);
     }
 
     @PostMapping
-    public ResponseEntity<OrderItem> create(@Valid @RequestBody OrderItem entity) {
-        OrderItem created = service.create(entity);
-        return ResponseEntity.created(URI.create("/api/order-items/" + created.getId())).body(created);
+    public ResponseEntity<OrderItemDetailResponse> create(@Valid @RequestBody OrderItemSaveRequest request) {
+        OrderItemDetailResponse created = service.create(request);
+        return ResponseEntity.created(URI.create("/api/order-items/" + created.id())).body(created);
     }
 
     @PutMapping("/{id}")
-    public OrderItem update(@PathVariable Long id, @Valid @RequestBody OrderItem entity) {
-        return service.update(id, entity);
+    public OrderItemDetailResponse update(@PathVariable Long id, @Valid @RequestBody OrderItemSaveRequest request) {
+        return service.update(id, request);
     }
 
     @DeleteMapping("/{id}")

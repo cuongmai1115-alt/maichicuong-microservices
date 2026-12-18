@@ -22,8 +22,8 @@ public record ProductRequest(
         Integer quantity,
         @NotNull(message = "Loại sản phẩm không được để trống")
         @Valid
-        ProductReferenceRequest category,
+        IdReferenceRequest category,
         @NotNull(message = "Thương hiệu không được để trống")
         @Valid
-        ProductReferenceRequest brand
+        IdReferenceRequest brand
 ) {}

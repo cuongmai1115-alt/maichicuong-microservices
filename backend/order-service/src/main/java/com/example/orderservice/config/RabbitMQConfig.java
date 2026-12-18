@@ -22,10 +22,21 @@ public class RabbitMQConfig {
     // Câu E: huỷ đơn -> Product Service cộng lại tồn kho
     public static final String RESTOCK_QUEUE = "inventory.restock.queue";
     public static final String ORDER_CANCELLED_ROUTING_KEY = "order.cancelled";
+    public static final String FULFILLMENT_QUEUE = "inventory.fulfillment.queue";
+    public static final String ORDER_FULFILLMENT_ROUTING_KEY = "order.fulfillment";
 
-    // Câu E: Product Service gửi kết quả xử lý tồn kho về Order Service
+    // Câu E: Product/Inventory Service gửi kết quả xử lý tồn kho về Order Service
     public static final String INVENTORY_RESULT_QUEUE = "order.inventory-result.queue";
     public static final String INVENTORY_RESULT_ROUTING_KEY = "inventory.result";
+
+    // Lab 05: huỷ đơn -> Payment Service hoàn tiền nếu đã thanh toán
+    public static final String PAYMENT_REFUND_QUEUE = "payment.refund.queue";
+
+    // Lab 05: Payment Service -> Order Service (cập nhật đơn đã thanh toán)
+    public static final String PAYMENT_EXCHANGE = "payment.exchange";
+    public static final String PAYMENT_RESULT_QUEUE = "order.payment-result.queue";
+    public static final String PAYMENT_COMPLETED_ROUTING_KEY = "payment.completed";
+    public static final String PAYMENT_REFUNDED_ROUTING_KEY = "payment.refunded";
 
     @Bean
     public Queue emailQueue() {
@@ -68,6 +79,16 @@ public class RabbitMQConfig {
     }
 
     @Bean
+    public Queue fulfillmentQueue() {
+        return new Queue(FULFILLMENT_QUEUE, true);
+    }
+
+    @Bean
+    public Binding fulfillmentBinding() {
+        return BindingBuilder.bind(fulfillmentQueue()).to(orderExchange()).with(ORDER_FULFILLMENT_ROUTING_KEY);
+    }
+
+    @Bean
     public Queue inventoryResultQueue() {
         return new Queue(INVENTORY_RESULT_QUEUE, true);
     }
@@ -79,6 +100,44 @@ public class RabbitMQConfig {
                 .bind(inventoryResultQueue())
                 .to(orderExchange())
                 .with(INVENTORY_RESULT_ROUTING_KEY);
+    }
+
+    @Bean
+    public Queue paymentRefundQueue() {
+        return new Queue(PAYMENT_REFUND_QUEUE, true);
+    }
+
+    // Binding: order.exchange --(order.cancelled)--> payment.refund.queue
+    @Bean
+    public Binding paymentRefundBinding() {
+        return BindingBuilder
+                .bind(paymentRefundQueue())
+                .to(orderExchange())
+                .with(ORDER_CANCELLED_ROUTING_KEY);
+    }
+
+    @Bean
+    public TopicExchange paymentExchange() {
+        return new TopicExchange(PAYMENT_EXCHANGE, true, false);
+    }
+
+    @Bean
+    public Queue paymentResultQueue() {
+        return new Queue(PAYMENT_RESULT_QUEUE, true);
+    }
+
+    // Binding: payment.exchange --(payment.completed)--> order.payment-result.queue
+    @Bean
+    public Binding paymentResultBinding() {
+        return BindingBuilder
+                .bind(paymentResultQueue())
+                .to(paymentExchange())
+                .with(PAYMENT_COMPLETED_ROUTING_KEY);
+    }
+
+    @Bean
+    public Binding paymentRefundedBinding() {
+        return BindingBuilder.bind(paymentResultQueue()).to(paymentExchange()).with(PAYMENT_REFUNDED_ROUTING_KEY);
     }
 
     // Bước 14: chuyển đổi đối tượng Java <-> JSON khi gửi / nhận Message

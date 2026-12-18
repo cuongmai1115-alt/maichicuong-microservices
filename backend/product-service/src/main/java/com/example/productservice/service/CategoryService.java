@@ -55,7 +55,7 @@ public class CategoryService {
             repository.flush();
         } catch (DataIntegrityViolationException exception) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Cannot delete Category because it is referenced by other data.", exception);
+                    "Không thể xóa loại sản phẩm vì đang được dữ liệu khác sử dụng", exception);
         }
     }
 
@@ -64,7 +64,7 @@ public class CategoryService {
             return repository.saveAndFlush(entity);
         } catch (DataIntegrityViolationException exception) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "A unique value or relationship conflicts with existing data.", exception);
+                    "Dữ liệu bị trùng hoặc quan hệ không hợp lệ", exception);
         }
     }
 
@@ -74,6 +74,6 @@ public class CategoryService {
 
     private Category findEntity(Long id) {
         return repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found: " + id));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy loại sản phẩm: " + id));
     }
 }

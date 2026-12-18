@@ -1,6 +1,7 @@
 package com.example.productservice.controller;
 
-import com.example.productservice.entity.ProductImage;
+import com.example.productservice.dto.ProductImageRequest;
+import com.example.productservice.dto.ProductImageResponse;
 import com.example.productservice.service.ProductImageService;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -26,24 +27,24 @@ public class ProductImageController {
     }
 
     @GetMapping
-    public List<ProductImage> getAll() {
+    public List<ProductImageResponse> getAll() {
         return service.getAll();
     }
 
     @GetMapping("/{id}")
-    public ProductImage getById(@PathVariable Long id) {
+    public ProductImageResponse getById(@PathVariable Long id) {
         return service.getById(id);
     }
 
     @PostMapping
-    public ResponseEntity<ProductImage> create(@Valid @RequestBody ProductImage entity) {
-        ProductImage created = service.create(entity);
-        return ResponseEntity.created(URI.create("/api/product-images/" + created.getId())).body(created);
+    public ResponseEntity<ProductImageResponse> create(@Valid @RequestBody ProductImageRequest request) {
+        ProductImageResponse created = service.create(request);
+        return ResponseEntity.created(URI.create("/api/product-images/" + created.id())).body(created);
     }
 
     @PutMapping("/{id}")
-    public ProductImage update(@PathVariable Long id, @Valid @RequestBody ProductImage entity) {
-        return service.update(id, entity);
+    public ProductImageResponse update(@PathVariable Long id, @Valid @RequestBody ProductImageRequest request) {
+        return service.update(id, request);
     }
 
     @DeleteMapping("/{id}")

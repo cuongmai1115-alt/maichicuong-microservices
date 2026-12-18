@@ -1,11 +1,12 @@
 package com.example.orderservice.service;
 
+import com.example.orderservice.dto.OrderItemSaveRequest;
+import com.example.orderservice.dto.OrderItemDetailResponse;
+import com.example.orderservice.entity.Order;
 import com.example.orderservice.entity.OrderItem;
 import com.example.orderservice.repository.OrderItemRepository;
-import com.example.orderservice.entity.Order;
 import com.example.orderservice.repository.OrderRepository;
 import java.util.List;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,64 +18,67 @@ public class OrderItemService {
 
     private final OrderItemRepository repository;
     private final OrderRepository orderRepository;
+
     public OrderItemService(OrderItemRepository repository, OrderRepository orderRepository) {
         this.repository = repository;
         this.orderRepository = orderRepository;
     }
 
-    public List<OrderItem> getAll() {
-        return repository.findAll();
+    public List<OrderItemDetailResponse> getAll() {
+        return repository.findAll().stream().map(this::toResponse).toList();
     }
 
-    public OrderItem getById(Long id) {
-        return repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "OrderItem not found: " + id));
-    }
-
-    @Transactional
-    public OrderItem create(OrderItem entity) {
-        entity.setId(null);
-        entity.setOrder(resolveOrder(entity.getOrder()));
-        return save(entity);
+    public OrderItemDetailResponse getById(Long id) {
+        return toResponse(findEntity(id));
     }
 
     @Transactional
-    public OrderItem update(Long id, OrderItem entity) {
-        OrderItem existing = getById(id);
-        existing.setOrder(resolveOrder(entity.getOrder()));
-        existing.setProductId(entity.getProductId());
-        existing.setProductName(entity.getProductName());
-        existing.setQuantity(entity.getQuantity());
-        existing.setUnitPrice(entity.getUnitPrice());
-        return save(existing);
+    public OrderItemDetailResponse create(OrderItemSaveRequest request) {
+        OrderItem item = new OrderItem();
+        applyRequest(item, request);
+        return toResponse(repository.saveAndFlush(item));
+    }
+
+    @Transactional
+    public OrderItemDetailResponse update(Long id, OrderItemSaveRequest request) {
+        OrderItem existing = findEntity(id);
+        findDraftOrder(existing.getOrder().getId());
+        applyRequest(existing, request);
+        return toResponse(repository.saveAndFlush(existing));
     }
 
     @Transactional
     public void delete(Long id) {
-        OrderItem entity = getById(id);
-        try {
-            repository.delete(entity);
-            repository.flush();
-        } catch (DataIntegrityViolationException exception) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Cannot delete OrderItem because it is referenced by other data.", exception);
-        }
+        OrderItem entity = findEntity(id);
+        findDraftOrder(entity.getOrder().getId());
+        repository.delete(entity);
+        repository.flush();
     }
 
-    private OrderItem save(OrderItem entity) {
-        try {
-            return repository.saveAndFlush(entity);
-        } catch (DataIntegrityViolationException exception) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "A unique value or relationship conflicts with existing data.", exception);
-        }
+    private void applyRequest(OrderItem item, OrderItemSaveRequest request) {
+        item.setOrder(findDraftOrder(request.orderId()));
+        item.setProductId(request.productId());
+        item.setProductName(request.productName());
+        item.setQuantity(request.quantity());
+        item.setUnitPrice(request.unitPrice());
     }
 
-    private Order resolveOrder(Order reference) {
-        if (reference == null || reference.getId() == null || reference.getId() <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "order.id must be a positive number.");
+    private OrderItem findEntity(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy chi tiết đơn hàng: " + id));
+    }
+
+    private Order findDraftOrder(Long orderId) {
+        Order order = orderRepository.findByIdForUpdate(orderId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng: " + orderId));
+        if (!"DRAFT".equals(order.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Chỉ được thay đổi sản phẩm của đơn nháp");
         }
-        return orderRepository.findById(reference.getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found: " + reference.getId()));
+        return order;
+    }
+
+    private OrderItemDetailResponse toResponse(OrderItem item) {
+        return new OrderItemDetailResponse(item.getId(), item.getOrder().getId(), item.getProductId(),
+                item.getProductName(), item.getQuantity(), item.getUnitPrice());
     }
 }

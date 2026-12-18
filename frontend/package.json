@@ -1,11 +1,12 @@
 {
-  "name": "lab03-frontend",
+  "name": "shop-online-frontend",
   "private": true,
   "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:readable": "vite build --mode readable",
     "preview": "vite preview"
   },
   "dependencies": {

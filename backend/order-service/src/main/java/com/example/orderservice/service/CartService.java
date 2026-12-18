@@ -1,8 +1,9 @@
 package com.example.orderservice.service;
 
+import com.example.orderservice.dto.CartRequest;
+import com.example.orderservice.dto.CartResponse;
 import com.example.orderservice.entity.Cart;
 import com.example.orderservice.repository.CartRepository;
-
 import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -19,42 +20,46 @@ public class CartService {
 
     public CartService(CartRepository repository) {
         this.repository = repository;
-
     }
 
-    public List<Cart> getAll() {
-        return repository.findAll();
+    public List<CartResponse> getAll() {
+        return repository.findAll().stream().map(this::toResponse).toList();
     }
 
-    public Cart getById(Long id) {
-        return repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cart not found: " + id));
-    }
-
-    @Transactional
-    public Cart create(Cart entity) {
-        entity.setId(null);
-        entity.setCreatedAt(LocalDateTime.now());
-        return save(entity);
+    public CartResponse getById(Long id) {
+        return toResponse(findEntity(id));
     }
 
     @Transactional
-    public Cart update(Long id, Cart entity) {
-        Cart existing = getById(id);
-        existing.setCustomerId(entity.getCustomerId());
-        return save(existing);
+    public CartResponse create(CartRequest request) {
+        Cart cart = new Cart();
+        cart.setCustomerId(request.customerId());
+        cart.setCreatedAt(LocalDateTime.now());
+        return toResponse(save(cart));
+    }
+
+    @Transactional
+    public CartResponse update(Long id, CartRequest request) {
+        Cart existing = findEntity(id);
+        existing.setCustomerId(request.customerId());
+        return toResponse(save(existing));
     }
 
     @Transactional
     public void delete(Long id) {
-        Cart entity = getById(id);
+        Cart entity = findEntity(id);
         try {
             repository.delete(entity);
             repository.flush();
         } catch (DataIntegrityViolationException exception) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Cannot delete Cart because it is referenced by other data.", exception);
+                    "Không thể xóa giỏ hàng vì vẫn còn sản phẩm trong giỏ.", exception);
         }
+    }
+
+    private Cart findEntity(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy giỏ hàng: " + id));
     }
 
     private Cart save(Cart entity) {
@@ -62,7 +67,11 @@ public class CartService {
             return repository.saveAndFlush(entity);
         } catch (DataIntegrityViolationException exception) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "A unique value or relationship conflicts with existing data.", exception);
+                    "Dữ liệu giỏ hàng bị trùng hoặc không hợp lệ.", exception);
         }
+    }
+
+    private CartResponse toResponse(Cart cart) {
+        return new CartResponse(cart.getId(), cart.getCustomerId(), cart.getCreatedAt());
     }
 }

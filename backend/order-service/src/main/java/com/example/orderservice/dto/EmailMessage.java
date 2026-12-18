@@ -15,5 +15,11 @@ public record EmailMessage(
 
         @NotBlank(message = "Email không được để trống")
         @Email(message = "Email không đúng định dạng")
-        String email
-) {}
+        String email,
+        String subject,
+        String body
+) {
+    public EmailMessage(Long orderId, String customerName, String email) {
+        this(orderId, customerName, email, "Xác nhận đơn hàng", "Đơn hàng #" + orderId + " đã được xác nhận");
+    }
+}

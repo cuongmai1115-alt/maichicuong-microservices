@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useCart } from "../../context/CartContext.jsx";
+import { apiErrorMessage } from "../../services/apiErrorMessage.js";
+import { inventoryService } from "../../services/inventoryService.js";
 import { productService } from "../../services/productService.js";
 import { productImageService } from "../../services/productImageService.js";
 
@@ -13,20 +15,33 @@ export default function ProductDetailPage() {
   const [error, setError] = useState("");
   const [images, setImages] = useState([]);
   const [notice, setNotice] = useState("");
+  const [stock, setStock] = useState(null);
+  const [stockError, setStockError] = useState("");
   const { add } = useCart();
 
   useEffect(() => {
+    let active = true;
+    setProduct(null);
+    setError("");
+    setImages([]);
+    setNotice("");
+    setStock(null);
+    setStockError("");
     productService.getById(id)
-      .then(setProduct)
-      .catch((err) => setError(err.response?.data?.message || "Không tải được sản phẩm."));
+      .then((value) => { if (active) setProduct(value); })
+      .catch((error) => { if (active) setError(apiErrorMessage(error, "Không tải được sản phẩm.")); });
+    inventoryService.getAvailableQuantity(id)
+      .then((quantity) => { if (active) setStock(quantity); })
+      .catch(() => { if (active) setStockError("Chưa tải được tồn kho. Vui lòng tải lại trang."); });
     productImageService.getAll()
-      .then((rows) => setImages(rows.filter((image) => String(image.product?.id) === String(id))))
+      .then((rows) => { if (active) setImages(rows.filter((image) => String(image.productId) === id)); })
       .catch(() => {});
+    return () => { active = false; };
   }, [id]);
 
   function handleAdd() {
-    const added = add(product, 1);
-    setNotice(added ? "Đã thêm vào giỏ hàng." : `Chỉ còn ${product.quantity} sản phẩm, không thể thêm nữa.`);
+    const added = add({ ...product, quantity: stock }, 1);
+    setNotice({ added, message: added ? "Đã thêm vào giỏ hàng." : "Giỏ hàng đã đạt số lượng còn lại." });
   }
 
   if (error) return <section className="page-shell"><div className="notice notice-error">{error}</div></section>;
@@ -56,11 +71,12 @@ export default function ProductDetailPage() {
           <span className="eyebrow">CHI TIẾT SẢN PHẨM</span>
           <h1>{product.name}</h1>
           <p className="product-price detail-price">{formatPrice(Number(product.price))}</p>
-          <p className="muted">Giá và thông tin được cung cấp bởi Product Service.</p>
-          <p><strong>{product.quantity > 0 ? `Còn ${product.quantity} sản phẩm` : "Hết hàng"}</strong></p>
-          {notice && <div className="notice notice-success" role="status">{notice}</div>}
-          <button className="button button-primary" disabled={product.quantity <= 0} onClick={handleAdd}>
-            {product.quantity > 0 ? "Thêm vào giỏ" : "Hết hàng"}
+          {product.description && <p className="muted">{product.description}</p>}
+          {stockError ? <p className="notice notice-error" role="alert">{stockError}</p>
+            : <p><strong>{stock == null ? "Đang kiểm tra tồn kho…" : stock > 0 ? `Còn ${stock} sản phẩm` : "Hết hàng"}</strong></p>}
+          {notice && <div className={`notice notice-${notice.added ? "success" : "error"}`} role="status">{notice.message}</div>}
+          <button className="button button-primary" disabled={stock == null || stock <= 0} onClick={handleAdd}>
+            Thêm vào giỏ
           </button>
         </div>
       </div>

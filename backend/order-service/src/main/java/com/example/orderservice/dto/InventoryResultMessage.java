@@ -1,8 +1,9 @@
 package com.example.orderservice.dto;
 
-// Câu E: kết quả xử lý tồn kho do Product Service gửi về
+// Kết quả giữ hàng hoặc chốt xuất kho từ Inventory Service.
 public record InventoryResultMessage(
         Long orderId,
         boolean success,
-        String reason
+        String reason,
+        String operation
 ) {}
